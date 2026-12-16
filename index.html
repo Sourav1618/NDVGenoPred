@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDVGenoPred: NDV genotype predictor | Viral Immunology Lab, IIT Guwahati</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#111; --muted:#5c5c5c; --line:#dcdcdc; --bg:#f6f6f6; --panel:#fff;
+  --A:#111; --C:#666; --G:#a8a8a8; --T:#d9d9d9;
+  --high:#1b7a4a; --medium:#a8700a; --low:#b3261e;
+  --display:"Sora","Segoe UI",system-ui,sans-serif;
+  --body:"DM Sans","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+:focus-visible{outline:3px solid #111;outline-offset:2px}
+a{color:var(--ink)}
+
+/* ---------- top bar ---------- */
+.nav{position:relative;z-index:20;background:#fff;color:#111}
+.nav-in{max-width:1400px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:nowrap}
+.logo{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;height:92px;padding:2px 6px;text-decoration:none}
+.logo img{height:100%;width:auto;max-width:260px;object-fit:contain;display:block}
+.dept{display:flex;flex-direction:column;color:#111;border-left:3px solid #111;padding-left:18px;min-width:0}
+.dept span:first-child{font:700 clamp(1.3rem,calc(4.875vw - 37.4px),2.05rem)/1.2 var(--display)}
+.dept span:last-child{font:500 clamp(1rem,calc(3.69vw - 28.3px),1.55rem)/1.3 var(--body);color:#444}
+.nav-links{margin-left:auto;display:flex;gap:2px;flex:0 0 auto}
+.nav-links a{color:#333;text-decoration:none;font-weight:600;font-size:15px;padding:8px 13px;border-radius:8px;white-space:nowrap;text-align:center;transition:background .2s,color .2s}
+.nav-links a:hover,.nav-links a.on{background:#111;color:#fff}
+@media(max-width:1200px){.nav-in{flex-wrap:wrap}.nav-links{margin-left:0;width:100%;display:flex;gap:4px;overflow-x:auto;border-top:1px solid #e3e3e3;padding-top:8px}}
+@media(max-width:640px){.logo{height:64px}.dept span:first-child{font-size:1.1rem!important}.dept span:last-child{font-size:.95rem!important}}
+
+/* ---------- hero ---------- */
+.hero{background:#111;color:#fff}
+.hero-in{max-width:1200px;margin:0 auto;padding:44px 24px 84px}
+.hero h1{font:800 clamp(1.9rem,4.6vw,3.2rem)/1.1 var(--display);letter-spacing:-.025em;margin:0 0 14px;max-width:34ch}
+.red{color:#ff3b30}
+.green{color:#2ee66b}
+.hero p{max-width:60ch;font-size:1.08rem;color:#d4d4d4;margin:0}
+
+/* ---------- layout ---------- */
+main{max-width:1200px;margin:0 auto;padding:0 24px 40px;display:block}
+.panel{background:var(--panel);border-radius:14px;padding:22px;border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.07)}
+.input-panel{margin-top:-52px}
+label.field{display:block;font:700 1.05rem var(--display);margin:0 0 10px}
+textarea{width:100%;min-height:230px;resize:vertical;font:13px/1.45 var(--mono);color:var(--ink);background:#fafafa;border:1.5px solid var(--line);border-radius:10px;padding:12px;word-break:break-all;transition:border-color .2s}
+textarea:focus{outline:none;border-color:#111}
+textarea.drag{border-color:#111;background:#efefef}
+.ribbon{margin:12px 0 4px;height:14px;border-radius:7px;overflow:hidden;background:#e6e6e6}
+.ribbon canvas{display:block;width:100%;height:100%}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;font-size:13px;color:var(--muted);min-height:20px}
+.legend span{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-weight:600}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block;border:1px solid #bbb}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+button,.btn{font:600 15px var(--body);border-radius:10px;padding:10px 16px;border:1.5px solid #111;cursor:pointer;transition:transform .15s,background .2s,color .2s}
+#go{background:#111;color:#fff;font-size:16px;padding:12px 30px}
+#go:hover:not(:disabled){background:#333;transform:translateY(-1px)}
+button.secondary,.btn.secondary{background:#fff;color:#111;border-color:#c9c9c9}
+button.secondary:hover,.btn.secondary:hover{border-color:#111;background:#f0f0f0}
+button:disabled{opacity:.6;cursor:wait}
+.hint{font-size:13px;color:var(--muted);margin:14px 0 0}
+.hint b{color:var(--ink)}
+#error{display:none;margin-top:14px;padding:10px 12px;border-radius:8px;background:#fdecea;color:#7a1c14;font-size:14px;border-left:4px solid var(--low)}
+
+/* ---------- results ---------- */
+.empty{border:1.5px dashed #bdbdbd;border-radius:14px;padding:44px 28px;color:var(--muted);background:#fff;text-align:center;margin-top:24px}
+.empty h2{font:700 1.3rem var(--display);color:var(--ink);margin:0 0 6px}
+.empty p{margin:0 auto;max-width:46ch}
+.summary-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 14px}
+.summary-bar h2{font:800 1.45rem var(--display);margin:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.table-wrap{overflow-x:auto;margin-bottom:20px;border-radius:12px;border:1px solid var(--line);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#111;color:#fff;font-weight:600;cursor:pointer;user-select:none}
+th:hover{background:#333}
+td.name{white-space:normal;max-width:260px;word-break:break-word}
+tr:last-child td{border-bottom:0}
+tbody tr[data-jump]{cursor:pointer;transition:background .15s}
+tbody tr[data-jump]:hover{background:#f0f0f0}
+.tag{display:inline-block;font-weight:600;font-size:12.5px;padding:2px 10px;border-radius:99px;color:#fff}
+.tag.high{background:var(--high)} .tag.medium{background:var(--medium)} .tag.low,.tag.unreliable{background:var(--low)}
+
+.card{position:relative;background:var(--panel);border-radius:14px;padding:24px 24px 24px 30px;margin-bottom:18px;border:1px solid var(--line);box-shadow:0 6px 22px rgba(0,0,0,.07);overflow:hidden}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--stripe,#111)}
+.card.high{--stripe:var(--high)} .card.medium{--stripe:var(--medium)} .card.low,.card.unreliable{--stripe:var(--low)}
+.card h3{font:500 .9rem var(--mono);margin:0 0 14px;color:var(--muted);word-break:break-word}
+.top{display:flex;flex-wrap:wrap;gap:18px 26px;align-items:center;justify-content:space-between}
+.call .statement{font:800 clamp(1.7rem,4vw,2.5rem)/1.1 var(--display);letter-spacing:-.02em;color:#111}
+.call .alt{margin-top:8px;color:var(--muted)}
+.call .alt b{color:var(--ink)}
+.badge{display:inline-block;margin-top:12px;font-weight:700;font-size:13.5px;padding:4px 12px;border-radius:99px;color:#fff}
+.badge.high{background:var(--high)} .badge.medium{background:var(--medium)} .badge.low,.badge.unreliable{background:var(--low)}
+.gauge{width:170px;text-align:center;flex:0 0 auto}
+.gauge svg{width:100%;display:block}
+.gauge .gtrack{fill:none;stroke:#e6e6e6;stroke-width:14;stroke-linecap:round}
+.gauge .gfill{fill:none;stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
+.gauge .gnum{font:800 28px var(--display);fill:#111}
+.gauge small{display:block;margin-top:-4px;font-size:12.5px;color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:20px 0 16px}
+.fact{background:#f3f3f3;border-radius:10px;padding:10px 14px}
+.fact dt{font-size:12.5px;color:var(--muted)} .fact dd{margin:0;font:700 1.05rem var(--display)}
+.warn{background:#f6f6f6;border-left:4px solid #111;padding:8px 12px;margin:0 0 10px;font-size:14px;border-radius:0 8px 8px 0}
+.err{background:#fdecea;border-left:4px solid var(--low);padding:10px 12px;font-size:14px;border-radius:0 8px 8px 0}
+.sec-title{font:700 .95rem var(--display);margin:18px 0 8px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.chip{border:1px solid #d0d0d0;border-radius:8px;padding:8px 2px;font:600 12.5px var(--mono);cursor:pointer;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.chip:hover,.chip.sel{transform:translateY(-2px);box-shadow:0 5px 12px rgba(0,0,0,.25);border-color:#111}
+.chip.best{background:#111!important;color:#fff!important;border-color:#111}
+.chip-info{min-height:24px;margin-top:10px;font-size:14px;color:var(--muted)}
+.chip-info b{color:var(--ink)}
+.bars{margin-top:4px}
+.bar{display:grid;grid-template-columns:78px 1fr 56px;align-items:center;gap:10px;font-size:13px;margin:6px 0}
+.bar .lab{font-family:var(--mono)} .bar .val{text-align:right;font-family:var(--mono)}
+.bar .track{height:10px;background:#e9e9e9;border-radius:99px;position:relative;overflow:hidden}
+.bar .fill{position:absolute;top:0;bottom:0;left:0;width:0;border-radius:99px;background:#a8a8a8;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.bar.best .fill{background:#111}
+.bar.best .lab,.bar.best .val{font-weight:700}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.card-actions button{padding:8px 14px;font-size:14px}
+details summary{cursor:pointer;color:#111;font-weight:600;font-size:14px;margin-top:8px;text-decoration:underline}
+
+/* ---------- info sections ---------- */
+.info{max-width:1200px;margin:0 auto;padding:10px 24px 36px}
+.info h2{font:800 1.6rem var(--display);margin:0 0 16px}
+.how{background:#fff;border:1px solid var(--line);border-radius:14px;display:grid;grid-template-columns:repeat(3,1fr)}
+.how div{padding:22px 24px}
+.how div + div{border-left:1px solid var(--line)}
+@media(max-width:760px){.how{grid-template-columns:1fr}.how div + div{border-left:0;border-top:1px solid var(--line)}}
+.how h3{font:700 1.05rem var(--display);margin:0 0 6px}
+.how h3 span{display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:50%;background:#111;color:#fff;font-size:.85rem;margin-right:8px}
+.how p{margin:0;font-size:15px;color:var(--muted)}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+.faq summary{margin:0;font-size:16px;color:var(--ink);text-decoration:none}
+.faq p{margin:10px 0 2px;color:var(--muted);max-width:80ch}
+footer{background:#111;color:#d4d4d4;text-align:center;padding:30px 24px}
+footer p{margin:4px auto;max-width:70ch;font-size:14px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,40px);background:#111;color:#fff;padding:10px 18px;border-radius:99px;opacity:0;transition:.25s;z-index:30;font-weight:600}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<nav class="nav" aria-label="Main">
+  <div class="nav-in">
+    <a class="logo" href="https://www.iitg.ac.in" target="_blank" rel="noopener" aria-label="IIT Guwahati">
+      <img src="logos/iitg.png" alt="IIT Guwahati logo"></a>
+    <a class="logo" href="#about" aria-label="Viral Immunology Laboratory">
+      <img src="logos/viral-lab.jpg" alt="Viral Immunology Laboratory logo"></a>
+    <div class="dept">
+      <span>Department of Biosciences and Bioengineering</span><span>Indian Institute of Technology Guwahati</span></div>
+    <div class="nav-links">
+      <a href="#predict" class="on">Predict</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="https://fac.iitg.ac.in/sachinku/">Home</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-in">
+    <h1><span class="red">NDV</span>GenoPred: <span class="green">NDV genotype predictor</span></h1>
+    <p>Paste the F gene of a Newcastle disease virus isolate and get its class and genotype in seconds.</p>
+  </div>
+</header>
+
+<main id="predict">
+  <section class="panel input-panel" aria-labelledby="in-label">
+    <label class="field" id="in-label" for="seq">F gene nucleotide sequence</label>
+    <textarea id="seq" spellcheck="false" autocomplete="off" placeholder="Paste one sequence, or several in FASTA format (lines starting with &gt;). You can also drop a FASTA file here."></textarea>
+    <div class="ribbon" aria-hidden="true"><canvas id="ribbon" height="16"></canvas></div>
+    <div class="meta">
+      <span id="count">No sequence yet</span>
+      <span class="legend" aria-hidden="true"><span><i style="background:var(--A)"></i>A</span><span><i style="background:var(--C)"></i>C</span><span><i style="background:var(--G)"></i>G</span><span><i style="background:var(--T)"></i>T</span></span>
+    </div>
+    <div class="row">
+      <button id="go" type="button" disabled>Loading model</button>
+      <label class="btn secondary" for="file" tabindex="0" id="filebtn">Upload FASTA</label>
+      <input id="file" type="file" accept=".fa,.fasta,.fas,.fna,.txt" hidden>
+      <button id="example" type="button" class="secondary">Load example</button>
+      <button id="clear" type="button" class="secondary">Clear</button>
+    </div>
+    <div id="error" role="alert"></div>
+    <p class="hint"><b>Use nucleotides, not amino acids.</b> The model was trained on the F gene coding sequence (about 1,662 nt). Up to 500 sequences at a time. Sequences are never uploaded. U is converted to T automatically. Tip: Ctrl+Enter predicts.</p>
+  </section>
+
+  <section id="results" aria-live="polite">
+    <div class="empty">
+      <h2>Your results will appear here</h2>
+      <p>Paste a sequence on the left, or load the example, then choose Predict genotype.</p>
+    </div>
+  </section>
+</main>
+
+<section class="info" id="how">
+  <h2>How it works</h2>
+  <div class="how">
+    <div><h3><span>1</span>Read the sequence</h3><p>The F gene is cut into overlapping 6-letter words (6-mers) and weighted by how informative each one is (TF-IDF).</p></div>
+    <div><h3><span>2</span>Score 23 genotypes</h3><p>A Linear SVM trained on 2,662 NDV F gene sequences gives a score for every genotype of class I and class II.</p></div>
+    <div><h3><span>3</span>Report the closest</h3><p>The highest score is the call. The lead over the second best tells you how sure the model is.</p></div>
+  </div>
+</section>
+
+<section class="info faq" id="faq">
+  <h2>Questions</h2>
+  <details><summary>What does the confidence label mean?</summary><p>It comes from the lead of the best genotype over the second best: 0.8 or more is high, 0.4 or more is medium, lower is low. This is a rule of thumb, not a calibrated probability. Confirm low-confidence calls with phylogenetic analysis.</p></details>
+  <details><summary>Can I paste a protein sequence?</summary><p>No. The model was trained on nucleotides, so paste the DNA (or cDNA) sequence of the F gene. Protein sequences are rejected.</p></details>
+  <details><summary>What about partial sequences?</summary><p>Sequences of at least 200 nt are accepted, but the full F gene (about 1,662 nt) gives the most reliable result. A warning appears when the length is unusual.</p></details>
+  <details><summary>What if my virus is a new genotype?</summary><p>The model only knows the genotypes it was trained on, so a new or recombinant lineage is assigned to the nearest known genotype, usually with a small lead.</p></details>
+  <details><summary>Is my sequence sent anywhere?</summary><p>No. All calculations run in your browser, so unpublished sequences stay on your computer.</p></details>
+</section>
+
+<footer id="about">
+  <p><b>Viral Immunology Laboratory</b></p>
+  <p>Department of Biosciences and Bioengineering<br>Indian Institute of Technology Guwahati<br>Amingaon, North Guwahati, Guwahati, Assam 781039, India</p>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="ndv-engine.js"></script>
+<script>
+const EXAMPLE = "ATGGGCTCCAGATCTTCTACCAGGATCCCAGTACCTCTGATGCTGACTGTTCGGGTCGCGCTGGCACTGAGTTGCGTCCGTCTGACAAGCTCCCTTGATGGCAGGCCTCTTGCAGCTGCAGGGATTGTGGTAACAGGAGACAAAGCGGTCAACATATACACCTCATCCCAGACGGGGTCGATCATAGTCAAGTTACTCCCCAATATGCCCAAGGACAAAGAGGCGTGTGCAAAAGCCCCATTGGAGGCGTATAACAGGACATTGACTACTCTGCTCACCCCCCTTGGTGATTCTATCCGTAGGATACAAGAGTCCGTGACTACATCTGGAGGAGGGAAACAGGGACGCCTTATAGGCGCTATTATCGGTGGTGCGGCTCTCGGGGTTGCAACCGCTGCACAGATAACAGCAGCTTCGGCTTTGATACAAGCCAACCAAAATGCTGCTAACATCCTCCGGCTTAAAGAGAGCATTGCTGCAACCAATGAGGCTGTGCACGAAGTCACTGACGGATTATCGCAACTAGCCGTGGCAGTCGGGAAGATGCAACAATTTGTTAATGACCAGTTTAATAAAACAGCTCAGGAATTGGACTGTATAAAAATCACACAGCAGGTTGGTGTAGAACTCAACCTGTACCTAACTGAATTGACTACAGTATTCGGGCCACAAATCACCTCCCCTGCTTTAACCCAGCTGACTATCCAGGCACTTTATAATCTAGCTGGTGGGAATATGGATTACTTGTTGACAAAGTTAGGTGTAGGGAACAACCAACTCAGCTCATTAATTGGTAGCGGCCTGATCACCGGCAACCCTATCCTGTACGACTCACAGACTCAGCTCCTGGGTATACAAGTAACCCTACCCTCAGTTGGGAACCTGAATAATATGCGTGCCACCTACCTGGAAACTTTGTCTGTAAGTACAACCAAAGGATTTGCCTCAGCACTTGTCCCAAAGGTGGTGACACAGGTCGGTTCTGTGATAGAAGAACTTGACACCTCATACTGTATAGAGACCGATTTAGATCTATATTGTACAAGAATAGTGACATTCCCTATGTCTCCTGGTATTTACTCCTGTTTGAGCGGCAATACATCGGCTTGTATGTATTCGAAGACTGAGGGCGCACTCACCACGCCGTACATGACCCTCAAAGGCTCGGTTATTGCCAACTGTAAGATGACAACATGTAGATGTGCAGACCCCCCGGGTATCATATCGCAAAATTATGGAGAAGCTGTGTCTCTAATAGATAGGCAATCGTGCAATATCTTATCCTTGGACGGGATAACTTTGAGGCTCAGTGGAGAATTTGATGCAACTTATCAAAAGAATATCTCAATACAAGATTCTCAAGTAATCGTGACAGGCAATCTCGATATCTCGACTGAGCTTGGGAATGTTAACAACTCGATAAGTAATGCTCTAGATAAGTTAGAGGAAAGCAACAGCAAACTAGACAAGGTCAATGTCAAACTGACCAGCACGTCTGCCCTCATCACCTACATTGTTTTAACTGTCATATCTCTTGTTTGCGGTATACTTAGCCTGGTTCTAGCATGCTACCTGATGTACAAGCAAAAGGCGCAACAGAAGACCTTGTTATGGCTTGGGAATAATACCCTGGACCAGATGAGGGCCACTACGAAAATGTGA";
+const $ = id => document.getElementById(id);
+const seqEl = $("seq"), resEl = $("results"), errEl = $("error"), goBtn = $("go");
+const COLORS = {A:"#111111", C:"#666666", G:"#a8a8a8", T:"#d9d9d9", U:"#d9d9d9"};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let lastResults = [], classOrder = [], engine = null;
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dot = l => String(l).replace("_", ".");          // II_XXI -> II.XXI
+const statement = r => `Class ${r.class}, genotype ${r.genotype}`;
+function toast(msg){ const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
+
+
+/* ---------- nav highlight ---------- */
+const navLinks = [...document.querySelectorAll(".nav-links a")];
+["predict","how","faq"].forEach(id => {
+  const el = $(id); if(!el) return;
+  new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting) navLinks.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + id)); }),
+    {rootMargin:"-45% 0px -50% 0px"}).observe(el);
+});
+
+/* ---------- sequence ribbon ---------- */
+function drawRibbon(){
+  const text = seqEl.value;
+  const first = text.split(/^>.*$/m).map(s => s.replace(/[^A-Za-z]/g,"").toUpperCase()).find(s => s.length) || "";
+  const cv = $("ribbon"), ctx = cv.getContext("2d");
+  cv.width = Math.max(first.length, 1); cv.height = 16; ctx.clearRect(0,0,cv.width,16);
+  for(let i = 0; i < first.length; i++){ ctx.fillStyle = COLORS[first[i]] || "#bbbbbb"; ctx.fillRect(i,0,1,16); }
+  const n = (text.match(/^>/gm) || []).length;
+  $("count").textContent = !first.length ? "No sequence yet" : n > 1 ? `${n} sequences; ribbon shows the first (${first.length} nt)` : `${first.length} nucleotides`;
+}
+let t; seqEl.addEventListener("input", () => { clearTimeout(t); t = setTimeout(drawRibbon, 120); });
+function showError(msg){ errEl.textContent = msg; errEl.style.display = msg ? "block" : "none"; }
+
+/* ---------- result building ---------- */
+const CONF = {high:"High confidence", medium:"Medium confidence", low:"Low confidence: check manually", unreliable:"Not reliable"};
+const GCOL = {high:"#1b7a4a", medium:"#a8700a", low:"#b3261e", unreliable:"#b3261e"};
+
+function barsHTML(scores, n){
+  const max = Math.max(...scores.map(s => s.score)), min = Math.min(...scores.map(s => s.score)), span = (max - min) || 1;
+  return scores.slice(0, n).map((s,i) =>
+    `<div class="bar ${i===0?"best":""}"><span class="lab">${esc(dot(s.label))}</span><span class="track"><span class="fill" data-w="${Math.max(3,((s.score-min)/span)*100).toFixed(1)}"></span></span><span class="val">${s.score.toFixed(2)}</span></div>`).join("");
+}
+function gaugeHTML(r){
+  const pct = Math.max(0.04, Math.min(r.gap / 2, 1)), len = Math.PI * 70;
+  return `<div class="gauge"><svg viewBox="0 0 170 100" role="img" aria-label="Lead over second choice: ${r.gap.toFixed(2)}">
+    <path class="gtrack" d="M15 90 A70 70 0 0 1 155 90"/>
+    <path class="gfill" d="M15 90 A70 70 0 0 1 155 90" stroke="${GCOL[r.confidence]}" stroke-dasharray="${len}" stroke-dashoffset="${len}" data-off="${len * (1 - pct)}"/>
+    <text class="gnum" x="85" y="86" text-anchor="middle" data-count="${r.gap}">0.00</text></svg><small>Lead over second choice</small></div>`;
+}
+function chipsHTML(r){
+  const map = Object.fromEntries(r.scores.map(s => [s.label, s.score])), vals = r.scores.map(s => s.score);
+  const max = Math.max(...vals), min = Math.min(...vals), span = (max - min) || 1;
+  return `<div class="chips">` + classOrder.map(l => {
+    const sc = map[l], tt = (sc - min) / span, best = l === r.label;
+    const bg = `hsl(0 0% ${96 - tt * 56}%)`;
+    return `<button type="button" class="chip ${best ? "best" : ""}" data-l="${esc(l)}" data-s="${sc.toFixed(2)}" style="background:${bg};${tt > .55 && !best ? "color:#fff" : ""}">${esc(dot(l))}</button>`;
+  }).join("") + `</div><div class="chip-info">Hover or tap a genotype to see its score.</div>`;
+}
+function cardHTML(r, i){
+  const head = `<h3 id="r${i}">${esc(r.name)}</h3>`;
+  if(r.error) return `<article class="card low">${head}<div class="err">${esc(r.error)}</div></article>`;
+  const warns = r.warnings.map(w => `<p class="warn">${esc(w)}</p>`).join("");
+  return `<article class="card ${r.confidence}" data-i="${i}">${head}
+    <div class="top">
+      <div class="call"><div class="statement">${esc(statement(r))}</div>
+        <div class="alt">Closest alternative: <b>${esc(dot(r.second_label))}</b></div>
+        <span class="badge ${r.confidence}">${CONF[r.confidence]}</span></div>
+      ${gaugeHTML(r)}
+    </div>
+    <dl class="facts">
+      <div class="fact"><dt>Best match</dt><dd>${esc(dot(r.label))}</dd></div>
+      <div class="fact"><dt>Second choice</dt><dd>${esc(dot(r.second_label))}</dd></div>
+      <div class="fact"><dt>Sequence length</dt><dd>${r.length} nt</dd></div>
+      <div class="fact"><dt>Known 6-mers</dt><dd>${(r.coverage*100).toFixed(1)}%</dd></div>
+    </dl>
+    ${warns}
+    <div class="sec-title">All genotypes, shaded by score</div>${chipsHTML(r)}
+    <div class="sec-title">Top 5 scores</div><div class="bars">${barsHTML(r.scores, 5)}</div>
+    <details><summary>Show all ${r.scores.length} genotype scores</summary><div class="bars">${barsHTML(r.scores, r.scores.length)}</div></details>
+    <div class="card-actions"><button type="button" class="secondary" data-copy="${i}">Copy result</button></div>
+  </article>`;
+}
+
+function render(results){
+  lastResults = results;
+  const ok = results.filter(r => !r.error).length;
+  let html = `<div class="summary-bar"><h2>${results.length > 1 ? `${results.length} sequences, ${ok} predicted` : "Result"}</h2><div class="tools"><button class="secondary" id="csv" type="button">Download CSV</button></div></div>`;
+  if(results.length > 1){
+    html += `<div class="table-wrap"><table id="tbl"><thead><tr><th data-k="0">Sequence</th><th data-k="1">Class and genotype</th><th data-k="2">Confidence</th><th data-k="3">Second choice</th><th data-k="4">Lead</th><th data-k="5">Length</th></tr></thead><tbody>` +
+    results.map((r,i) => r.error
+      ? `<tr data-jump="r${i}"><td class="name">${esc(r.name)}</td><td colspan="5">${esc(r.error)}</td></tr>`
+      : `<tr data-jump="r${i}"><td class="name">${esc(r.name)}</td><td><b>${esc(statement(r))}</b></td><td><span class="tag ${r.confidence}">${esc(r.confidence)}</span></td><td>${esc(dot(r.second_label))}</td><td>${r.gap.toFixed(2)}</td><td>${r.length}</td></tr>`).join("") +
+    `</tbody></table></div>`;
+  }
+  resEl.innerHTML = html + results.map(cardHTML).join("");
+  $("csv").onclick = downloadCSV;
+  resEl.querySelectorAll("tr[data-jump]").forEach(tr => tr.onclick = () => $(tr.dataset.jump).scrollIntoView({behavior:"smooth", block:"start"}));
+  const tbl = $("tbl"); if(tbl) tbl.querySelectorAll("th").forEach(th => th.onclick = () => sortTable(tbl, +th.dataset.k));
+  requestAnimationFrame(() => requestAnimationFrame(animateIn));
+}
+
+function sortTable(tbl, k){
+  const tb = tbl.tBodies[0], rows = [...tb.rows], dir = tbl.dataset.dir === "asc" && tbl.dataset.col == k ? -1 : 1;
+  const val = r => { const v = r.cells[k] ? r.cells[k].textContent : ""; return isNaN(parseFloat(v)) || k < 4 ? v.toLowerCase() : parseFloat(v); };
+  rows.sort((a,b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir);
+  rows.forEach(r => tb.appendChild(r)); tbl.dataset.dir = dir === 1 ? "asc" : "desc"; tbl.dataset.col = k;
+}
+
+function animateIn(){
+  resEl.querySelectorAll(".bar .fill").forEach(f => f.style.width = f.dataset.w + "%");
+  resEl.querySelectorAll(".gfill").forEach(g => g.style.strokeDashoffset = g.dataset.off);
+  resEl.querySelectorAll("[data-count]").forEach(el => {
+    const target = +el.dataset.count; if(reduceMotion){ el.textContent = target.toFixed(2); return; }
+    const t0 = performance.now(); (function step(now){ const p = Math.min((now - t0) / 1000, 1); el.textContent = (target * (1 - Math.pow(1 - p, 3))).toFixed(2); if(p < 1) requestAnimationFrame(step); })(t0);
+  });
+}
+
+/* chip hover/click and copy button (event delegation) */
+resEl.addEventListener("mouseover", e => chipInfo(e.target.closest(".chip")));
+resEl.addEventListener("click", e => {
+  const chip = e.target.closest(".chip"); if(chip){ chip.parentNode.querySelectorAll(".chip").forEach(c => c.classList.remove("sel")); chip.classList.add("sel"); chipInfo(chip); }
+  const cp = e.target.closest("[data-copy]");
+  if(cp){ const r = lastResults[+cp.dataset.copy]; const txt = `${r.name}: ${statement(r)} (${dot(r.label)}), ${CONF[r.confidence].toLowerCase()}`;
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast("Result copied"), () => toast("Copy not available in this browser")); }
+});
+function chipInfo(chip){
+  if(!chip) return; const info = chip.closest(".card").querySelector(".chip-info"), l = chip.dataset.l;
+  const [cls, g] = [l.split("_")[0], l.split("_").slice(1).join("_")];
+  info.innerHTML = `<b>${esc(dot(l))}</b> (class ${esc(cls)}, genotype ${esc(g)}): score <b>${chip.dataset.s}</b>`;
+}
+
+function downloadCSV(){
+  const q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  const rows = [["sequence","class","genotype","label","confidence","second_choice","score_lead","length_nt","known_6mer_fraction","notes"]];
+  lastResults.forEach(r => rows.push([r.name, r.class, r.genotype, r.label ? dot(r.label) : "", r.confidence, r.second_label ? dot(r.second_label) : "", r.gap, r.length, r.coverage, r.error || r.warnings.join(" ")]));
+  const blob = new Blob([rows.map(r => r.map(q).join(",")).join("\n")], {type:"text/csv"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "ndv_genotype_predictions.csv"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- model + prediction (runs fully in the browser) ---------- */
+fetch("model.json").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+  .then(m => { engine = NDV.createEngine(m); classOrder = m.classes; goBtn.disabled = false; goBtn.textContent = "Predict genotype"; })
+  .catch(() => showError("Could not load model.json. If you opened index.html straight from a folder, start a local server instead (python -m http.server) and open http://localhost:8000."));
+
+function predict(){
+  showError("");
+  if(!engine){ showError("The model is still loading. Try again in a moment."); return; }
+  const records = NDV.parseInput(seqEl.value);
+  if(!records.length){ showError("Paste a sequence or upload a FASTA file first."); return; }
+  if(records.length > NDV.MAX_SEQUENCES){ showError(`Too many sequences (${records.length}). The limit is ${NDV.MAX_SEQUENCES} at a time.`); return; }
+  goBtn.disabled = true; goBtn.innerHTML = '<span class="spinner"></span>Predicting';
+  setTimeout(() => {
+    try{ render(engine.predictRecords(records)); resEl.scrollIntoView({behavior:"smooth", block:"start"}); }
+    catch(e){ showError("Prediction failed: " + e.message); }
+    finally{ goBtn.disabled = false; goBtn.textContent = "Predict genotype"; }
+  }, 20);
+}
+
+goBtn.onclick = predict;
+seqEl.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter") predict(); });
+$("example").onclick = () => { seqEl.value = ">example_F_gene\n" + EXAMPLE; drawRibbon(); showError(""); };
+$("clear").onclick = () => { seqEl.value = ""; drawRibbon(); showError(""); };
+$("filebtn").addEventListener("keydown", e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); $("file").click(); } });
+function readFile(f){ const rd = new FileReader(); rd.onload = () => { seqEl.value = rd.result; drawRibbon(); showError(""); }; rd.readAsText(f); }
+$("file").onchange = e => { if(e.target.files[0]) readFile(e.target.files[0]); e.target.value = ""; };
+["dragenter","dragover"].forEach(ev => seqEl.addEventListener(ev, e => { e.preventDefault(); seqEl.classList.add("drag"); }));
+["dragleave","drop"].forEach(ev => seqEl.addEventListener(ev, e => { e.preventDefault(); seqEl.classList.remove("drag"); }));
+seqEl.addEventListener("drop", e => { if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+drawRibbon();
+</script>
+</body>
+</html>
