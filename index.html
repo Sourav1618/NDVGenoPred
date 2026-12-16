@@ -153,9 +153,9 @@ footer p{margin:4px auto;max-width:70ch;font-size:14px}
 <nav class="nav" aria-label="Main">
   <div class="nav-in">
     <a class="logo" href="https://www.iitg.ac.in" target="_blank" rel="noopener" aria-label="IIT Guwahati">
-      <img src="iitg.png" alt="IIT Guwahati logo"></a>
+      <img src="logos/iitg.png" alt="IIT Guwahati logo"></a>
     <a class="logo" href="#about" aria-label="Viral Immunology Laboratory">
-      <img src="viral-lab.jpg" alt="Viral Immunology Laboratory logo"></a>
+      <img src="logos/viral-lab.jpg" alt="Viral Immunology Laboratory logo"></a>
     <div class="dept">
       <span>Department of Biosciences and Bioengineering</span><span>Indian Institute of Technology Guwahati</span></div>
     <div class="nav-links">
@@ -302,9 +302,7 @@ function cardHTML(r, i){
       <div class="fact"><dt>Known 6-mers</dt><dd>${(r.coverage*100).toFixed(1)}%</dd></div>
     </dl>
     ${warns}
-    <div class="sec-title">All genotypes, shaded by score</div>${chipsHTML(r)}
-    <div class="sec-title">Top 5 scores</div><div class="bars">${barsHTML(r.scores, 5)}</div>
-    <details><summary>Show all ${r.scores.length} genotype scores</summary><div class="bars">${barsHTML(r.scores, r.scores.length)}</div></details>
+    <div class="sec-title">Top 3 predictions</div><div class="bars">${barsHTML(r.scores, 3)}</div>
     <div class="card-actions"><button type="button" class="secondary" data-copy="${i}">Copy result</button></div>
   </article>`;
 }
