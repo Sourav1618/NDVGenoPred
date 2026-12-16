@@ -167,14 +167,14 @@ footer p{margin:4px auto;max-width:70ch;font-size:14px}
 <header class="hero">
   <div class="hero-in">
     <h1><span class="red">NDV</span>GenoPred: <span class="green">NDV genotype predictor</span></h1>
-    <p>Paste the F gene of a Newcastle disease virus isolate and get its class and genotype in seconds.</p>
+    <p>Paste the F gene of a Newcastle disease virus isolate and get its class and genotype.</p>
   </div>
 </header>
 
 <main id="predict">
   <section class="panel input-panel" aria-labelledby="in-label">
     <label class="field" id="in-label" for="seq">F gene nucleotide sequence</label>
-    <textarea id="seq" spellcheck="false" autocomplete="off" placeholder="Paste one sequence, or several in FASTA format (lines starting with &gt;). You can also drop a FASTA file here."></textarea>
+    <textarea id="seq" spellcheck="false" autocomplete="off" placeholder="Paste one or multiple sequence in FASTA format. You can also drop a FASTA file here."></textarea>
     <div class="ribbon" aria-hidden="true"><canvas id="ribbon" height="16"></canvas></div>
     <div class="meta">
       <span id="count">No sequence yet</span>
